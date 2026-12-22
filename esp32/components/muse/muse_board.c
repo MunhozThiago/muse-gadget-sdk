@@ -55,6 +55,14 @@ static esp_err_t button_init(muse_gpio_button_t *b, gpio_num_t gpio, bool active
         .pull_up_en = pull_up ? GPIO_PULLUP_ENABLE : GPIO_PULLUP_DISABLE,
     };
     ESP_RETURN_ON_ERROR(gpio_config(&io), TAG, "gpio %d", gpio);
+    /* The real level, not assumed released: a key held at power-on must not
+     * read as a press at the first poll. Its release is no event either
+     * (held_at_init), so no gesture sees an orphan release. */
+    b->pressed = gpio_get_level(gpio) == active_high;
+    b->held_at_init = b->pressed;
+    if (b->pressed) {
+        ESP_LOGW(TAG, "button GPIO%d present at boot: ignored until release", gpio);
+    }
     /* For muse_gpio_buttons_wait(); the line doesn't interrupt until then. */
     ESP_RETURN_ON_ERROR(muse_gpio_isr_service(), TAG, "gpio isr");
     ESP_RETURN_ON_ERROR(gpio_isr_handler_add(gpio, on_button_line, (void *)(intptr_t)gpio), TAG, "gpio %d isr", gpio);
@@ -160,8 +168,14 @@ unsigned muse_gpio_button_poll(muse_gpio_button_t *b)
         b->pressed = raw;
         if (raw) {
             muse_input_press_seen_up(b->up_seq);
+            ev = MUSE_BTN_TALK_PRESS;
+        } else if (b->held_at_init) {
+            /* The release of a key held at boot: it never pressed, so it
+             * never releases either (no gesture reads an orphan release). */
+            b->held_at_init = false;
+        } else {
+            ev = MUSE_BTN_TALK_RELEASE;
         }
-        ev = raw ? MUSE_BTN_TALK_PRESS : MUSE_BTN_TALK_RELEASE;
     }
     if (!b->pressed && !raw) {
         b->up_seq = seq;

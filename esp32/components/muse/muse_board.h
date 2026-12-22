@@ -344,11 +344,15 @@ const muse_board_t *muse_board_get(void);
 
 /* Debounced GPIO button, for poll_buttons() implementations. up_seq: the pairing prompt's showing
  * (muse_link_prompt_seq) read before its last sample that read the button up with it debounced up (a press begins at
- * its debounced edge; a sample down not yet debounced is no up evidence). */
+ * its debounced edge; a sample down not yet debounced is no up evidence).
+ * A key held at power-on (BOOT kept down through a reset, a line the flasher left low) starts as pressed, read from
+ * the pin, and its release is swallowed: no press ever went out, so no orphan release reaches a gesture either.
+ * Turning the gadget on with a key held starts nothing; release it and press again. */
 typedef struct {
     gpio_num_t gpio;
     bool active_high;
     bool pressed;
+    bool held_at_init;   /* was pressed at init: its release is no event */
     uint8_t stable;
     uint32_t up_seq;
 } muse_gpio_button_t;
