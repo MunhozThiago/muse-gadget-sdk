@@ -346,8 +346,9 @@ const muse_board_t *muse_board_get(void);
  * (muse_link_prompt_seq) read before its last sample that read the button up with it debounced up (a press begins at
  * its debounced edge; a sample down not yet debounced is no up evidence).
  * A key held at power-on (BOOT kept down through a reset, a line the flasher left low) starts as pressed, read from
- * the pin, and its release is swallowed: no press ever went out, so no orphan release reaches a gesture either.
- * Turning the gadget on with a key held starts nothing; release it and press again. */
+ * the pin by its init alone, and its release is swallowed: no press ever went out, so no orphan release reaches a
+ * gesture either. Turning the gadget on with a key held starts nothing; release it and press again. Only the init and
+ * muse_gpio_button_poll() set pressed. */
 typedef struct {
     gpio_num_t gpio;
     bool active_high;
@@ -369,6 +370,9 @@ bool muse_gpio_safe_key(gpio_num_t gpio, bool pull);
 void muse_board_pin_hold(gpio_num_t pin, int level);
 /* Active high and driven both ways by the board, so no internal pull. */
 esp_err_t muse_gpio_button_init_high(muse_gpio_button_t *b, gpio_num_t gpio);
+/* An active-low interrupt output (open drain, the internal pull-up), only ever waited on (muse_gpio_buttons_wait), never
+ * polled: idle, whatever it reads at init (a chip's interrupt not yet cleared), since no poll would follow it back up. */
+esp_err_t muse_gpio_irq_line_init(muse_gpio_button_t *b, gpio_num_t gpio);
 /* Returns MUSE_BTN_TALK_PRESS / MUSE_BTN_TALK_RELEASE on an edge; shift as needed. From poll_buttons() only: a
  * press tells the input task where the key was last seen up (muse_input_press_seen_up): its last sample read up with
  * its debounced state up, so a sample its debounced state hasn't followed yet is no up evidence either way. */

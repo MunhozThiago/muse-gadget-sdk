@@ -89,7 +89,6 @@ static esp_err_t init(void)
     };
     ESP_RETURN_ON_ERROR(i2c_master_bus_add_device(s_i2c, &stc8_cfg, &s_stc8), TAG, "STC8 device");
     ESP_RETURN_ON_ERROR(muse_gpio_button_init(&s_talk, TALK_GPIO), TAG, "talk button");
-    s_talk.pressed = gpio_get_level(TALK_GPIO) == 0;
 
     /* Command 0 is maximum backlight; 245 is off. */
     ESP_RETURN_ON_ERROR(stc8_command(0), TAG, "backlight on");

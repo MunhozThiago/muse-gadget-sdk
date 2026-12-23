@@ -518,10 +518,6 @@ static esp_err_t init(void)
     ESP_RETURN_ON_ERROR(muse_gpio_button_init(&s_talk, TALK_GPIO), TAG, "talk button");
     ESP_RETURN_ON_ERROR(muse_gpio_button_init(&s_aux, AUX_GPIO), TAG, "aux button");
     ESP_RETURN_ON_ERROR(muse_gpio_button_init(&s_ret, RETURN_GPIO), TAG, "return button");
-    /* Power-on buttons (RE_Press IO14 or SW4 IO18) may still be held at boot. */
-    s_talk.pressed = gpio_get_level(TALK_GPIO) == 0;
-    s_aux.pressed = gpio_get_level(AUX_GPIO) == 0;
-    s_ret.pressed = gpio_get_level(RETURN_GPIO) == 0;
 
     if (init_rotary_encoder() != ESP_OK) {
         ESP_LOGW(TAG, "rotary encoder PCNT init failed; volume dial disabled");
